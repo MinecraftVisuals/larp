@@ -7,18 +7,54 @@ jobs:
     steps:
       - name: checkout repository
         uses: actions/checkout@v4
+
       - name: setup jdk
         uses: actions/setup-java@v4
         with:
           java-version: '21'
           distribution: 'temurin'
-      - name: make gradle wrapper executable
-        run: chmod +x ./gradlew
+
+      # Finds the mod project wherever it ended up in the repo (repo root, or inside a subfolder
+      # such as "phantom-sky/"), and checks whether the Gradle wrapper was uploaded with it.
+      - name: find the project
+        id: find
+        run: |
+          BUILD_FILE="$(find . -name build.gradle -not -path './.git/*' | head -n 1)"
+          if [ -z "$BUILD_FILE" ]; then
+            echo "No build.gradle found anywhere in the repo. Upload the whole project folder."
+            find . -not -path './.git/*' | head -50
+            exit 1
+          fi
+          DIR="$(dirname "$BUILD_FILE")"
+          echo "PROJECT_DIR=$DIR" >> "$GITHUB_ENV"
+          if [ -f "$DIR/gradlew" ] && [ -f "$DIR/gradle/wrapper/gradle-wrapper.jar" ]; then
+            echo "has_wrapper=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_wrapper=false" >> "$GITHUB_OUTPUT"
+          fi
+          echo "Project folder: $DIR"
+          ls -la "$DIR"
+
+      # Only used when gradlew / gradle-wrapper.jar did not get uploaded.
+      - name: install gradle (fallback)
+        if: steps.find.outputs.has_wrapper == 'false'
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.8.2'
+
       - name: build
-        run: ./gradlew build
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: |
+          if [ "${{ steps.find.outputs.has_wrapper }}" = "true" ]; then
+            chmod +x ./gradlew
+            ./gradlew build
+          else
+            gradle build
+          fi
+
       - name: upload the mod jar
         uses: actions/upload-artifact@v4
         with:
           name: phantom-sky-mod
           # the jar to put in your mods folder is the one WITHOUT "-sources" in its name
-          path: build/libs/*.jar
+          path: ${{ env.PROJECT_DIR }}/build/libs/*.jar
