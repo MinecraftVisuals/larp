@@ -11,8 +11,8 @@ jobs:
       - name: setup jdk
         uses: actions/setup-java@v4
         with:
-          java-version: '21'
-          distribution: 'temurin'
+          java-version: '25'
+distribution: 'microsoft'
 
       # Finds the mod project wherever it ended up in the repo (repo root, or inside a subfolder
       # such as "phantom-sky/"), and checks whether the Gradle wrapper was uploaded with it.
