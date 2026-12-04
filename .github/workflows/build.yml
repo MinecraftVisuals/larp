@@ -1,0 +1,24 @@
+name: build
+on: [pull_request, push, workflow_dispatch]
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: checkout repository
+        uses: actions/checkout@v4
+      - name: setup jdk
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+      - name: make gradle wrapper executable
+        run: chmod +x ./gradlew
+      - name: build
+        run: ./gradlew build
+      - name: upload the mod jar
+        uses: actions/upload-artifact@v4
+        with:
+          name: phantom-sky-mod
+          # the jar to put in your mods folder is the one WITHOUT "-sources" in its name
+          path: build/libs/*.jar
