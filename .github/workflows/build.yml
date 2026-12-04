@@ -12,7 +12,7 @@ jobs:
         uses: actions/setup-java@v4
         with:
           java-version: '25'
-distribution: 'microsoft'
+          distribution: 'microsoft'
 
       # Finds the mod project wherever it ended up in the repo (repo root, or inside a subfolder
       # such as "phantom-sky/"), and checks whether the Gradle wrapper was uploaded with it.
