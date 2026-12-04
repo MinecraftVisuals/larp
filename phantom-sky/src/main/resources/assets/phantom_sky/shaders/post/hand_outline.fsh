@@ -1,10 +1,11 @@
 #version 330
 
-// Hand Outline -- draws a white outline plus a soft glow around the item you hold in first person.
+// Hand Outline -- draws a fuchsia outline plus a soft glow around the item you hold in first person.
 //
 // The idea is taken from the "item_aura" shader of SoberClient (GPL-3.0): the hand is the only thing
 // drawn after the depth buffer is cleared, so "depth < 1.0" marks exactly the pixels of the held item.
-// Around those pixels we look in 24 directions to find the edge ring and a wider glow.
+// For every pixel next to the item we search outward in rings to find how far away the item is, then
+// turn that distance into a solid edge (close) and a smooth fading glow (further out).
 // See NOTICE.md.
 
 uniform sampler2D InSampler;       // the finished frame (color)
@@ -18,12 +19,23 @@ layout(std140) uniform SamplerInfo {
 layout(std140) uniform OutlineConfig {
     vec4 OutlineColor;  // rgb = outline color, a = overall strength
     float Width;        // outline thickness in pixels at 1080p
-    float Glow;         // extra soft glow size in pixels at 1080p
+    float Glow;         // glow size in pixels at 1080p
 };
 
 in vec2 texCoord;
 
 out vec4 fragColor;
+
+// ---- look settings (edit and rebuild) ---------------------------------------------------
+// How strongly the glow starts right next to the outline (0 = no glow, 1 = as solid as the outline).
+const float GLOW_STRENGTH = 0.85;
+// How quickly the glow fades. Higher = tighter glow close to the edge, lower = wide soft haze.
+const float GLOW_FALLOFF = 2.2;
+// Extra additive "bloom" so the glow looks like it emits light instead of just tinting.
+const float GLOW_BLOOM = 0.45;
+// -----------------------------------------------------------------------------------------
+
+const int RING_COUNT = 16;
 
 // 24 directions, 15 degrees apart (cos, sin), so no trigonometry runs per pixel
 const vec2 DIRS[24] = vec2[24](
@@ -52,33 +64,53 @@ void main() {
     vec2 px = 1.0 / OutSize;
     float scale = max(OutSize.y / 1080.0, 1.0);
     float width = Width * scale;
-    float glow = Glow * scale;
+    float reach = (Width + Glow) * scale;   // how far from the item anything is drawn, in pixels
 
     // Quick look first: nearly all of the screen is far from the item, so a few samples decide that.
     float near = 0.0;
-    for (int i = 0; i < 24; i += 3) {
+    for (int i = 0; i < 24; i += 2) {
         vec2 d = DIRS[i] * px;
-        near = max(near, coverage(texCoord + d * width * 0.5));
-        near = max(near, coverage(texCoord + d * width));
-        near = max(near, coverage(texCoord + d * (width + glow * 0.45)));
-        near = max(near, coverage(texCoord + d * (width + glow)));
+        near = max(near, coverage(texCoord + d * reach * 0.34));
+        near = max(near, coverage(texCoord + d * reach * 0.67));
+        near = max(near, coverage(texCoord + d * reach));
     }
     if (near < 0.5) {
         fragColor = vec4(scene.rgb, 1.0);
         return;
     }
 
-    float edge = 0.0;
-    float soft = 0.0;
-    for (int i = 0; i < 24; i++) {
-        vec2 d = DIRS[i] * px;
-        edge = max(edge, coverage(texCoord + d * width));
-        edge = max(edge, coverage(texCoord + d * width * 0.5));
-        soft += coverage(texCoord + d * (width + glow * 0.45)) * 0.6 + coverage(texCoord + d * (width + glow)) * 0.4;
+    // Walk outward ring by ring; the first ring that touches the item tells us the distance to it.
+    float dist = reach + 1.0;
+    for (int k = 1; k <= RING_COUNT; k++) {
+        float r = reach * float(k) / float(RING_COUNT);
+        float hit = 0.0;
+        for (int i = 0; i < 24; i++) {
+            hit = max(hit, coverage(texCoord + DIRS[i] * px * r));
+        }
+        if (hit > 0.5) {
+            dist = r;
+            break;
+        }
     }
-    soft /= 24.0;
 
-    float alpha = max(edge, clamp(soft * 2.4, 0.0, 1.0) * 0.7) * OutlineColor.a;
-    vec3 color = mix(OutlineColor.rgb, vec3(1.0), edge * 0.12);
-    fragColor = vec4(mix(scene.rgb, color, alpha), 1.0);
+    if (dist > reach) {
+        fragColor = vec4(scene.rgb, 1.0);
+        return;
+    }
+
+    vec3 color = OutlineColor.rgb;
+    float strength = OutlineColor.a;
+
+    // Solid outline: fully opaque up to Width, with a slightly soft rim so it is not jagged.
+    float edge = 1.0 - smoothstep(width - 0.75 * scale, width + 0.75 * scale, dist);
+
+    // Glow: starts bright right outside the outline and fades smoothly to nothing at the reach.
+    float t = clamp((dist - width) / max(reach - width, 0.001), 0.0, 1.0);
+    float glow = pow(1.0 - t, GLOW_FALLOFF) * GLOW_STRENGTH;
+
+    vec3 result = mix(scene.rgb, color, clamp(glow, 0.0, 1.0) * strength);   // tint
+    result += color * glow * glow * GLOW_BLOOM * strength;                  // light bloom
+    result = mix(result, color, edge * strength);                           // solid outline on top
+
+    fragColor = vec4(clamp(result, 0.0, 1.0), 1.0);
 }
