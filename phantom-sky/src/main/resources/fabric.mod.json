@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "phantom_sky",
+  "version": "${version}",
+  "name": "Phantom Sky",
+  "description": "Black sky with thin white veins (Phantom Mist) and a white outline and glow around the item in your hand.",
+  "authors": ["You"],
+  "contact": {},
+  "license": "GPL-3.0-or-later",
+  "icon": "assets/phantom_sky/icon.png",
+  "environment": "client",
+  "mixins": [
+    {
+      "config": "phantom_sky.client.mixins.json",
+      "environment": "client"
+    }
+  ],
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "1.21.11",
+    "java": ">=21"
+  }
+}
