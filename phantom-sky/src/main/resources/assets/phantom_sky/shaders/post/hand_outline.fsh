@@ -1,12 +1,4 @@
-#version 330
 
-// Hand Outline -- draws a fuchsia outline plus a soft glow around the item you hold in first person.
-//
-// The idea is taken from the "item_aura" shader of SoberClient (GPL-3.0): the hand is the only thing
-// drawn after the depth buffer is cleared, so "depth < 1.0" marks exactly the pixels of the held item.
-// For every pixel next to the item we search outward in rings to find how far away the item is, then
-// turn that distance into a solid edge (close) and a smooth fading glow (further out).
-// See NOTICE.md.
 
 uniform sampler2D InSampler;       // the finished frame (color)
 uniform sampler2D InDepthSampler;  // the main depth buffer
