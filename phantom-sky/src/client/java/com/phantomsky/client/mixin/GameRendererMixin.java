@@ -26,11 +26,14 @@ public abstract class GameRendererMixin {
 		GameRenderer self = (GameRenderer) (Object) this;
 		Identifier current = self.getPostProcessorId();
 
-		if (HandOutline.shouldBeActive(MinecraftClient.getInstance())) {
-			if (current == null) {
-				this.setPostProcessor(HandOutline.EFFECT);
+		Identifier desired = HandOutline.desiredEffect(MinecraftClient.getInstance());
+
+		if (desired != null) {
+			// Only start, or switch between our own two effects; never replace another post effect.
+			if (current == null || (HandOutline.isOurs(current) && !desired.equals(current))) {
+				this.setPostProcessor(desired);
 			}
-		} else if (HandOutline.EFFECT.equals(current)) {
+		} else if (HandOutline.isOurs(current)) {
 			self.clearPostProcessor();
 		}
 	}
