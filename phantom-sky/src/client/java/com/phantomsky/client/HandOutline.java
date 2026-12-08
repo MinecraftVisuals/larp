@@ -4,33 +4,41 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.util.Identifier;
 
-/** Decides when the white hand-outline post effect should be active. */
+/** Decides which hand-outline post effect (if any) should be active. */
 public final class HandOutline {
-	/** assets/phantom_sky/post_effect/hand_outline.json */
-	public static final Identifier EFFECT = Identifier.of("phantom_sky", "hand_outline");
+	/** assets/phantom_sky/post_effect/hand_outline.json: fuchsia outline, used while holding an item. */
+	public static final Identifier ITEM_EFFECT = Identifier.of("phantom_sky", "hand_outline");
+	/** assets/phantom_sky/post_effect/hand_outline_white.json: white outline, used for the bare hand. */
+	public static final Identifier HAND_EFFECT = Identifier.of("phantom_sky", "hand_outline_white");
 
 	private HandOutline() {
 	}
 
+	public static boolean isOurs(Identifier id) {
+		return ITEM_EFFECT.equals(id) || HAND_EFFECT.equals(id);
+	}
+
 	/**
-	 * The effect finds the held item by looking at the depth buffer, which only works while vanilla is
-	 * actually drawing the first-person hand. So it is switched on only in exactly those situations,
-	 * and only when the main hand holds something (an empty hand would outline the bare arm).
+	 * The effect finds the hand/item by looking at the depth buffer, which only works while vanilla is
+	 * actually drawing the first-person hand. So it is switched on only in exactly those situations.
+	 * Returns the fuchsia effect when either hand holds an item, the white effect for a bare hand,
+	 * or null when nothing should be outlined.
 	 */
-	public static boolean shouldBeActive(MinecraftClient client) {
+	public static Identifier desiredEffect(MinecraftClient client) {
 		ClientPlayerEntity player = client.player;
 		if (player == null || client.world == null) {
-			return false;
+			return null;
 		}
 		if (client.getCameraEntity() != player) {
-			return false;
+			return null;
 		}
 		if (!client.options.getPerspective().isFirstPerson() || client.options.hudHidden) {
-			return false;
+			return null;
 		}
 		if (player.isSpectator() || player.isSleeping()) {
-			return false;
+			return null;
 		}
-		return !player.getMainHandStack().isEmpty();
+		boolean holdingItem = !player.getMainHandStack().isEmpty() || !player.getOffHandStack().isEmpty();
+		return holdingItem ? ITEM_EFFECT : HAND_EFFECT;
 	}
 }
