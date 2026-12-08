@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "id": "phantom_sky",
+  "id": "phantom_sky_items",
   "version": "${version}",
-  "name": "Phantom Sky",
+  "name": "Phantom Sky1",
   "description": "sharxxy",
   "authors": ["sharxxy"],
   "contact": {},
