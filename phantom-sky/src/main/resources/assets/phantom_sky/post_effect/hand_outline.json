@@ -23,7 +23,7 @@
                     {
                         "name": "OutlineColor",
                         "type": "vec4",
-                        "value": [ 1.0, 0.0, 1.0, 1.0 ]
+                        "value": [ 1.0, 1.0, 1.0, 1.0 ]
                     },
                     {
                         "name": "Width",
@@ -33,7 +33,7 @@
                     {
                         "name": "Glow",
                         "type": "float",
-                        "value": 16.0
+                        "value": 0.0
                     }
                 ]
             }
