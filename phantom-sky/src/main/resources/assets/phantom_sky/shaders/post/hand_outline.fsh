@@ -1,5 +1,4 @@
-
-
+#version 330
 uniform sampler2D InSampler;       // the finished frame (color)
 uniform sampler2D InDepthSampler;  // the main depth buffer
 
