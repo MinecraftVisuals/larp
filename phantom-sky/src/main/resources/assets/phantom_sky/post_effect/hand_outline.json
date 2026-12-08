@@ -33,7 +33,7 @@
                     {
                         "name": "Glow",
                         "type": "float",
-                        "value": 16.0
+                        "value": 0.0
                     }
                 ]
             }
