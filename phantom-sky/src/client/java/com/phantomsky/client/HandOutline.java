@@ -39,6 +39,7 @@ public final class HandOutline {
 			return null;
 		}
 		boolean holdingItem = !player.getMainHandStack().isEmpty() || !player.getOffHandStack().isEmpty();
-		return holdingItem ? ITEM_EFFECT : HAND_EFFECT;
+		// Only the bare hand gets an outline (white); no outline while holding anything.
+		return holdingItem ? null : HAND_EFFECT;
 	}
 }
